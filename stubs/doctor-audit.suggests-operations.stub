@@ -8,7 +8,8 @@ use Rushing\Surgeon\Operation\FixableFinding;
 use Rushing\Surgeon\Operation\SuggestsOperations;
 
 /**
- * `{{ check }}` — say what this measures, which host fact it reads, and the repair a finding points at.
+ * `{{ check }}`: say what this measures, which host fact it reads, and the repair a finding
+ * points at.
  *
  * The population is read from the host on every run() and never cached at boot: what a host composes
  * is a fact about that host, and a registration made later in boot must still be seen. An empty
@@ -37,7 +38,10 @@ class {{ class }} implements DoctorAudit, SuggestsOperations
         $subjects = $this->subjects();
 
         if ($subjects === []) {
-            return [new FixableFinding(Finding::inconclusive(self::CHECK, '{{ empty }}'))];
+            return [new FixableFinding(Finding::inconclusive(
+                self::CHECK,
+                '{{ empty }}',
+            ))];
         }
 
         $findings = [];
@@ -50,7 +54,10 @@ class {{ class }} implements DoctorAudit, SuggestsOperations
 
         return $findings !== []
             ? $findings
-            : [new FixableFinding(Finding::pass(self::CHECK, count($subjects).' subject(s) checked; none drifted.'))];
+            : [new FixableFinding(Finding::pass(
+                self::CHECK,
+                count($subjects).' subject(s) checked; none drifted.',
+            ))];
     }
 
     /**

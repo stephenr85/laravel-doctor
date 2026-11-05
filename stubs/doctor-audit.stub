@@ -6,7 +6,8 @@ use Rushing\Doctor\DoctorAudit;
 use Rushing\Doctor\Finding;
 
 /**
- * `{{ check }}` — say what this measures, which host fact it reads, and the repair a finding points at.
+ * `{{ check }}`: say what this measures, which host fact it reads, and the repair a finding
+ * points at.
  *
  * The population is read from the host on every run() and never cached at boot: what a host composes
  * is a fact about that host, and a registration made later in boot must still be seen. An empty
@@ -24,7 +25,10 @@ class {{ class }} implements DoctorAudit
         $subjects = $this->subjects();
 
         if ($subjects === []) {
-            return [Finding::inconclusive(self::CHECK, '{{ empty }}')];
+            return [Finding::inconclusive(
+                self::CHECK,
+                '{{ empty }}',
+            )];
         }
 
         $findings = [];

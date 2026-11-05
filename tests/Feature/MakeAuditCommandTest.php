@@ -60,6 +60,12 @@ function parses(string $path): bool
     return true;
 }
 
+/** The longest line, in characters: emitted source stays inside the estate's comment width. */
+function widest(string $path): int
+{
+    return max(array_map('mb_strlen', explode("\n", (string) file_get_contents($path))));
+}
+
 beforeEach(function () {
     $GLOBALS['doctorMakeAuditRoots'] = [];
 });
@@ -87,12 +93,14 @@ it('writes the audit under Doctor in the package namespace, a Pest test, and the
         ->toContain('class PublishGateCoverageAudit implements DoctorAudit')
         ->toContain("public const CHECK = 'widgets.publish-gate-coverage';")
         ->and(parses($audit))->toBeTrue()
+        ->and(widest($audit))->toBeLessThanOrEqual(110)
         ->and($test)->toBeFile()
         ->and(file_get_contents($test))
         ->toContain('use Acme\\Widgets\\Doctor\\PublishGateCoverageAudit;')
         ->toContain("it('reports every finding under its own check'")
         ->not->toContain('{{')
-        ->and(parses($test))->toBeTrue();
+        ->and(parses($test))->toBeTrue()
+        ->and(widest($test))->toBeLessThanOrEqual(110);
 });
 
 it('emits an audit that loads, keeps the contract, and reports its empty population as inconclusive', function () {
@@ -226,7 +234,8 @@ it('pairs each finding with its fix under --suggests-operations, and guards a pa
         ->toContain('use Rushing\\Surgeon\\Operation\\SuggestsOperations;')
         ->toContain('public function suggestOperations(): array')
         ->toContain('return array_map(fn (FixableFinding $f): Finding => $f->finding, $this->suggestOperations());')
-        ->and(parses($audit))->toBeTrue();
+        ->and(parses($audit))->toBeTrue()
+        ->and(widest($audit))->toBeLessThanOrEqual(110);
 });
 
 it('drops the surgeon guard when the package requires surgeon at runtime', function () {
