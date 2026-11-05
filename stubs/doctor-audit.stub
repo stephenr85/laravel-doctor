@@ -1,0 +1,51 @@
+<?php
+
+namespace {{ namespace }};
+
+use Rushing\Doctor\DoctorAudit;
+use Rushing\Doctor\Finding;
+
+/**
+ * `{{ check }}` — say what this measures, which host fact it reads, and the repair a finding points at.
+ *
+ * The population is read from the host on every run() and never cached at boot: what a host composes
+ * is a fact about that host, and a registration made later in boot must still be seen. An empty
+ * population is reported inconclusive, never as a measured-clean pass.
+ */
+class {{ class }} implements DoctorAudit
+{
+    public const CHECK = '{{ check }}';
+
+    /**
+     * @return list<Finding>
+     */
+    public function run(): array
+    {
+        $subjects = $this->subjects();
+
+        if ($subjects === []) {
+            return [Finding::inconclusive(self::CHECK, '{{ empty }}')];
+        }
+
+        $findings = [];
+
+        foreach ($subjects as $subject) {
+            // Judge one subject. Append Finding::warn() or Finding::fail() for each one that drifted,
+            // naming it and the repair. Report a host fact as a finding; never throw for one.
+        }
+
+        return $findings !== []
+            ? $findings
+            : [Finding::pass(self::CHECK, count($subjects).' subject(s) checked; none drifted.')];
+    }
+
+    /**
+     * What this audit measures, read from the host at run time.
+     *
+     * @return list<mixed>
+     */
+    private function subjects(): array
+    {
+        return [];
+    }
+}

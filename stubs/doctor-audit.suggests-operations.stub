@@ -1,0 +1,65 @@
+<?php
+
+namespace {{ namespace }};
+
+use Rushing\Doctor\DoctorAudit;
+use Rushing\Doctor\Finding;
+use Rushing\Surgeon\Operation\FixableFinding;
+use Rushing\Surgeon\Operation\SuggestsOperations;
+
+/**
+ * `{{ check }}` — say what this measures, which host fact it reads, and the repair a finding points at.
+ *
+ * The population is read from the host on every run() and never cached at boot: what a host composes
+ * is a fact about that host, and a registration made later in boot must still be seen. An empty
+ * population is reported inconclusive, never as a measured-clean pass.
+ *
+ * Two channels over one diagnosis: the doctor reads run(), surgeon reads suggestOperations(), and
+ * run() is a projection of it, so the two can never disagree about what was found.
+ */
+class {{ class }} implements DoctorAudit, SuggestsOperations
+{
+    public const CHECK = '{{ check }}';
+
+    /**
+     * @return list<Finding>
+     */
+    public function run(): array
+    {
+        return array_map(fn (FixableFinding $f): Finding => $f->finding, $this->suggestOperations());
+    }
+
+    /**
+     * @return list<FixableFinding>
+     */
+    public function suggestOperations(): array
+    {
+        $subjects = $this->subjects();
+
+        if ($subjects === []) {
+            return [new FixableFinding(Finding::inconclusive(self::CHECK, '{{ empty }}'))];
+        }
+
+        $findings = [];
+
+        foreach ($subjects as $subject) {
+            // Judge one subject. For each one that drifted, append a FixableFinding pairing the Finding
+            // with the Rushing\Surgeon\Operation\OperationSuggestion that repairs it (null when no
+            // deterministic operation does). Report a host fact as a finding; never throw for one.
+        }
+
+        return $findings !== []
+            ? $findings
+            : [new FixableFinding(Finding::pass(self::CHECK, count($subjects).' subject(s) checked; none drifted.'))];
+    }
+
+    /**
+     * What this audit measures, read from the host at run time.
+     *
+     * @return list<mixed>
+     */
+    private function subjects(): array
+    {
+        return [];
+    }
+}

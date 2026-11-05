@@ -2,6 +2,9 @@
 
 Foundation-vendor, zero product dependency (ADR-0095).
 
+Start a new audit with `doctor:make:audit` rather than by copying one: it writes the class, its test and the
+register line in the shape below. See the README's "Generating an audit".
+
 ## Gate or advisory — when a finding may stop a build
 
 `DoctorRegistration::$gate` is the flag that decides whether a `Fail` reddens an exit code, and the

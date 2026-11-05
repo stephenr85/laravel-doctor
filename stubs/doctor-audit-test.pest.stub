@@ -1,0 +1,22 @@
+<?php
+
+use Rushing\Doctor\Finding;
+use {{ audit }};
+
+it('reports every finding under its own check', function () {
+    $findings = (new {{ class }})->run();
+
+    expect($findings)->not->toBeEmpty();
+    expect($findings)->each->toBeInstanceOf(Finding::class);
+    expect(array_values(array_unique(array_map(fn (Finding $f): string => $f->check, $findings))))
+        ->toBe([{{ class }}::CHECK]);
+});
+
+// The generated subjects() is empty, so this pins the inconclusive branch. Once subjects() reads a real
+// population, replace it with one case that passes and one that drifts.
+it('says it measured nothing when there is nothing to measure', function () {
+    $findings = (new {{ class }})->run();
+
+    expect($findings)->toHaveCount(1)
+        ->and($findings[0]->conclusive)->toBeFalse();
+});

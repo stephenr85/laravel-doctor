@@ -21,6 +21,30 @@ $findings = [
 ];
 ```
 
+## Generating an audit
+
+```bash
+XDEBUG_MODE=off herd php artisan doctor:make:audit PublishGateCoverage [--package-path=<package root>] [--suggests-operations]
+```
+
+It writes three things and edits nothing it did not create:
+
+- **The audit**, `<namespace>\Doctor\PublishGateCoverageAudit`, implementing `DoctorAudit`. It has a
+  `CHECK` constant (`<package>.publish-gate-coverage`) and a `run()` that reads its population from the
+  host on every call and reports an empty one with `Finding::inconclusive()`.
+- **Its test**, in the runner the target declares (Pest when it requires `pestphp/pest`, otherwise
+  PHPUnit), under a directory its `phpunit.xml` collects.
+- **The register line**, printed rather than written, for you to paste into a provider's `boot()`.
+  Where `splicewire/laravel-beam` is installed, the line registers into `BeamDoctorManifest`, so
+  `splicewire:beam:doctor` runs the audit. Elsewhere it prints the `DoctorRegistration` your own doctor
+  command lists.
+
+The target is the app, unless `--package-path` names a package root. Its `composer.json` decides the
+namespace (its PSR-4 autoload), the test namespace and the runner. `--suggests-operations` also
+implements `rushing/laravel-surgeon`'s `SuggestsOperations`, pairing each finding with the operation
+that fixes it, so `run()` becomes a projection of `suggestOperations()`. A host can customize the
+templates by publishing its own copies at the same paths under its base path, `stubs/doctor-audit*.stub`.
+
 ## Why it exists (ADR-0095)
 
 These primitives used to live in the `splicewire/laravel-satellite` package, which forced any
@@ -112,7 +136,7 @@ than fatalling on a missing class.
 
 Primitives only. A shared doctor runner/renderer may join later; for now each host composes its own
 audit list out of `Finding`s. No config, no service bindings — the `ServiceProvider` is just the
-Laravel entry point.
+Laravel entry point, plus the `doctor:make:audit` generator above in the console.
 
 The one deliberate exception is `Testing/DiscoversPackageProviders` above. It is a test-harness trait in
 a diagnostics package on purpose: the defect it ends is **a suite lying about what is booted**, and "is

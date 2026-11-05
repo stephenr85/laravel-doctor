@@ -1,0 +1,32 @@
+<?php
+
+namespace {{ namespace }};
+
+use PHPUnit\Framework\TestCase;
+use Rushing\Doctor\Finding;
+use {{ audit }};
+
+class {{ test }} extends TestCase
+{
+    public function test_every_finding_reports_under_its_own_check(): void
+    {
+        $findings = (new {{ class }})->run();
+
+        $this->assertNotEmpty($findings);
+        $this->assertContainsOnlyInstancesOf(Finding::class, $findings);
+        $this->assertSame(
+            [{{ class }}::CHECK],
+            array_values(array_unique(array_map(fn (Finding $f): string => $f->check, $findings))),
+        );
+    }
+
+    // The generated subjects() is empty, so this pins the inconclusive branch. Once subjects() reads a
+    // real population, replace it with one case that passes and one that drifts.
+    public function test_it_says_it_measured_nothing_when_there_is_nothing_to_measure(): void
+    {
+        $findings = (new {{ class }})->run();
+
+        $this->assertCount(1, $findings);
+        $this->assertFalse($findings[0]->conclusive);
+    }
+}
