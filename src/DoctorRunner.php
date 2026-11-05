@@ -80,7 +80,7 @@ class DoctorRunner
     private function collect(DoctorRegistration $registration): array
     {
         try {
-            $audit = $this->container->make($registration->audit);
+            $audit = $this->container->make($registration->audit, $registration->with);
         } catch (Throwable $e) {
             return [AuditError::resolving($registration->audit, $registration->gate, $e)];
         }
