@@ -31,7 +31,9 @@ use Rushing\Doctor\DoctorRegistration;
  * ## The register line
  * `splicewire:beam:doctor` aggregates every audit registered into beam's `BeamDoctorManifest`. When that
  * class exists here, the printed line registers into it, behind the `bound()` guard a package uses.
- * Otherwise the line is the {@see DoctorRegistration} a package's own doctor command lists.
+ * Otherwise the line is the {@see DoctorRegistration} a package's own doctor command lists, or, when the
+ * audit needs surgeon's interface and the root may not load it, the statement that adds it to that list
+ * conditionally ({@see self::registrationSnippet()}).
  */
 class MakeAuditCommand extends GeneratorCommand
 {
@@ -283,13 +285,45 @@ class MakeAuditCommand extends GeneratorCommand
 
     private function printRegistration(string $audit): void
     {
-        $package = $this->target['package'];
-        $short = class_basename($audit);
-        $inPackage = is_string($this->option('package-path')) && $this->option('package-path') !== '';
-        $guards = [];
-        $imports = [];
+        $snippet = self::registrationSnippet(
+            $audit,
+            $this->target['package'],
+            beam: class_exists(self::BEAM_MANIFEST),
+            inPackage: is_string($this->option('package-path')) && $this->option('package-path') !== '',
+            guardSurgeon: $this->option('suggests-operations') && ! $this->targetRequires('rushing/laravel-surgeon', dev: false),
+        );
 
-        if (class_exists(self::BEAM_MANIFEST)) {
+        $this->newLine();
+        $this->components->info($snippet['intro']);
+
+        foreach ($snippet['lines'] as $line) {
+            $this->line($line === '' ? '' : '    '.$line);
+        }
+
+        $this->newLine();
+        $this->line('    It is advisory by default. Pass gate: true only for a declaration error its author could fix without');
+        $this->line('    knowing the host (rushing/laravel-doctor docs/agents/gate-or-advisory.convention.md).');
+    }
+
+    /**
+     * The register snippet this command prints, and the place it is pasted, each form PHP in that place:
+     *  - `boot`: beam installed. A statement for a provider's boot(), behind `bound()` in a package.
+     *  - `array`: no beam. An entry of the registrations array a doctor command passes to
+     *    {@see \Rushing\Doctor\DoctorRunner::run()}, the shape the family's doctor commands write.
+     *  - `list`: no beam, and the audit needs surgeon's interface that this root may not load. One audit
+     *    is added conditionally, so it is a statement where the command builds `$registrations`, not an
+     *    entry: an `if` cannot sit inside an array literal, and an entry's trailing comma is not a statement
+     *    (make-surface 04 amend, codex REVISE).
+     *
+     * @return array{intro: string, lines: list<string>, place: 'boot'|'array'|'list'}
+     */
+    public static function registrationSnippet(string $audit, string $package, bool $beam, bool $inPackage, bool $guardSurgeon): array
+    {
+        $short = class_basename($audit);
+        $guards = [];
+        $imports = [$audit];
+
+        if ($beam) {
             $imports[] = self::BEAM_MANIFEST;
             $call = "\$this->app->make(BeamDoctorManifest::class)->register('{$package}', {$short}::class);";
 
@@ -298,18 +332,24 @@ class MakeAuditCommand extends GeneratorCommand
             }
 
             $intro = 'Register it from a provider\'s boot(); splicewire:beam:doctor runs what is registered:';
+            $place = 'boot';
+        } elseif ($guardSurgeon) {
+            $imports[] = DoctorRegistration::class;
+            $call = "\$registrations[] = new DoctorRegistration('{$package}', {$short}::class);";
+            $intro = 'Add it where your doctor command builds the $registrations it passes to DoctorRunner::run():';
+            $place = 'list';
         } else {
             $imports[] = DoctorRegistration::class;
             $call = "new DoctorRegistration('{$package}', {$short}::class),";
             $intro = 'Add it to the registrations your doctor command runs:';
+            $place = 'array';
         }
 
-        if ($this->option('suggests-operations') && ! $this->targetRequires('rushing/laravel-surgeon', dev: false)) {
+        if ($guardSurgeon) {
             $imports[] = self::SUGGESTS_OPERATIONS;
             $guards[] = 'interface_exists(SuggestsOperations::class)';
         }
 
-        $imports[] = $audit;
         sort($imports);
 
         $lines = array_map(fn (string $import): string => "use {$import};", $imports);
@@ -323,16 +363,7 @@ class MakeAuditCommand extends GeneratorCommand
             $lines[] = '}';
         }
 
-        $this->newLine();
-        $this->components->info($intro);
-
-        foreach ($lines as $line) {
-            $this->line($line === '' ? '' : '    '.$line);
-        }
-
-        $this->newLine();
-        $this->line('    It is advisory by default. Pass gate: true only for a declaration error its author could fix without');
-        $this->line('    knowing the host (rushing/laravel-doctor docs/agents/gate-or-advisory.convention.md).');
+        return ['intro' => $intro, 'lines' => $lines, 'place' => $place];
     }
 
     /**

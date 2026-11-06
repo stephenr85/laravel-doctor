@@ -37,7 +37,8 @@ It writes three things and edits nothing it did not create:
 - **The register line**, printed rather than written, for you to paste into a provider's `boot()`.
   Where `splicewire/laravel-beam` is installed, the line registers into `BeamDoctorManifest`, so
   `splicewire:beam:doctor` runs the audit. Elsewhere it prints the `DoctorRegistration` your own doctor
-  command lists.
+  command lists. Under `--suggests-operations` in a root that does not require surgeon at runtime, it
+  prints the statement that adds the audit to that list only when surgeon's interface exists.
 
 The target is the app, unless `--package-path` names a package root. Its `composer.json` decides the
 namespace (its PSR-4 autoload), the test namespace and the runner. `--suggests-operations` also
